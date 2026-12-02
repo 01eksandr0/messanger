@@ -1,0 +1,47 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file:
+      - path: apps/api/.env
+        required: false
+    environment:
+      # Fixed inside the container so it always matches the port mapping below
+      PORT: 3000
+      # Inside the compose network the DB host is the service name, not localhost
+      DATABASE_URL: postgres://messenger:messenger@postgres:5432/messenger
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/api/health']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18-alpine
+    # shortcut: dev-only credentials in plain text, move to secrets/env before any shared deploy
+    environment:
+      POSTGRES_USER: messenger
+      POSTGRES_PASSWORD: messenger
+      POSTGRES_DB: messenger
+    ports:
+      - '5432:5432'
+    volumes:
+      # postgres 18+ images keep data under /var/lib/postgresql/<major>/, so mount the parent
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'messenger', '-d', 'messenger']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

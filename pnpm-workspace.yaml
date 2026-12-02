@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# scarf is install-time telemetry; deny its build script explicitly
+allowBuilds:
+  '@scarf/scarf': false
